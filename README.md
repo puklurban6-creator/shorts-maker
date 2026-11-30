@@ -40,6 +40,8 @@ Nasveti:
 - `WISH` = posebne želje za AI, npr. `samo smešni deli`.
 - Uporabljaj **samo svoje videe** ali videe z dovoljenjem lastnika.
 
+**Še lažje:** Claude Code-u v klepetu pošlji povezavo do svojega videa (Twitch/Kick, ali YouTube video, ki si ga dal na Google Drive z deljenjem »Anyone with the link«) – sam izreže klipe in ti jih pošlje.
+
 Ukaz: `python main.py clip VIDEO_ALI_POVEZAVA --own --count 5 --min 20 --max 60 --mode auto [--from 1:00:00 --to 2:00:00] [--wish "..."] [--no-subs]`
 
 ## Ključi

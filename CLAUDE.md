@@ -7,6 +7,15 @@ The owner works only from an iPhone (no computer) and speaks Slovenian - reply i
 - Videos are made in **Google Colab** with `shorts_maker.ipynb` (stories) and `klipar.ipynb` (clips from the owner's long videos), which `git clone`/`git pull`s this repo, installs `requirements.txt` and runs `python main.py make ...`.
 - So: every change must still work when run from the notebook. If you change commands, settings or file names, update `shorts_maker.ipynb` and `README.md` too.
 
+## "Here is a link, make clips" (owner's main Klipar workflow)
+When the owner sends a video link in chat, run Klipar HERE in the cloud session and send the clips back:
+`GEMINI_API_KEY=proxy-injected SHORTS_OUTPUT_DIR=output python main.py clip "<link>" --own --count 5`
+(install `requirements.txt` + `requirements-clip.txt` first). Then send the `.mp4` files and `upload_info.txt` with SendUserFile.
+- The Gemini key is saved as a network secret on the cloud environment (proxy injects `Authorization: Bearer`), so the env var is only a placeholder.
+- No GPU here: Whisper runs on CPU (`small`, or `base` over 40 min). For multi-hour VODs ask which part (`--from/--to`).
+- YouTube blocks cloud IPs ("not a bot"): ask for the video as a Google Drive share link ("anyone with the link") - yt-dlp downloads it. Twitch/Kick work directly.
+- Only for the owner's own videos (or with permission) - ask if unclear.
+
 ## Structure
 - `main.py` - CLI: `setup`, `trends`, `make --genre X --count N --style "..."`
 - `trends.py` - YouTube Data API, reads only titles/views (never downloads videos)

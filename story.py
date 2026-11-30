@@ -1,6 +1,7 @@
 """Writes an ORIGINAL story inspired by what is trending (never copies it)."""
 import difflib
 import json
+import time
 
 import requests
 
@@ -40,17 +41,19 @@ Return ONLY valid JSON:
 
 
 def _gemini(prompt, system=SYSTEM):
-    model = config.get("GEMINI_MODEL")
-    r = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        headers={"x-goog-api-key": config.get("GEMINI_API_KEY")},
-        json={
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0},
-        }, timeout=180)
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    # Gemini's OpenAI-compatible endpoint (key sent as "Authorization: Bearer").
+    url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    models = [config.get("GEMINI_MODEL"), "gemini-flash-lite-latest"]
+    for attempt in range(6):  # free tier is often busy (503/429): wait and retry
+        model = models[min(attempt // 3, 1)]
+        try:
+            return _openai_compatible(url, config.get("GEMINI_API_KEY"), model, prompt, system)
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code not in (429, 500, 503) or attempt == 5:
+                raise
+            wait = 10 * (attempt % 3 + 1)
+            print(f"    Gemini busy ({e.response.status_code}), retrying in {wait}s...")
+            time.sleep(wait)
 
 
 def _openai_compatible(url, key, model, prompt, system=SYSTEM):
