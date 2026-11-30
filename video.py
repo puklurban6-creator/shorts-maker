@@ -28,7 +28,9 @@ def _ts(s):
     return f"{h}:{m:02d}:{s % 60:05.2f}"
 
 
-def write_subs(words, total, narration, path, per_line=3):
+def write_subs(words, total, narration, path, per_line=3, align=5, margin_v=0, size=88,
+               hook=None, hook_secs=3.0):
+    """align: 5 = middle, 2 = bottom (raised by margin_v). hook: big text at the top."""
     if not words:  # no timings: spread evenly
         ws = narration.split()
         step = total / max(len(ws), 1)
@@ -39,11 +41,16 @@ def write_subs(words, total, narration, path, per_line=3):
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        "Style: Default,Arial Black,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,"
-        "-1,0,0,0,100,100,0,0,1,7,3,5,70,70,0,1", "",
+        f"Style: Default,Arial Black,{size},&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,"
+        f"-1,0,0,0,100,100,0,0,1,7,3,{align},70,70,{margin_v},1",
+        "Style: Hook,Arial Black,78,&H0000FFFF,&H0000FFFF,&H00000000,&H96000000,"
+        "-1,0,0,0,100,100,0,0,1,8,3,8,60,60,230,1", "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
+    if hook:
+        text = hook.upper().replace("{", "").replace("}", "")
+        lines.append(f"Dialogue: 1,{_ts(0)},{_ts(min(hook_secs, total))},Hook,,0,0,0,,{text}")
     for i in range(0, len(words), per_line):
         group = words[i:i + per_line]
         end = words[i + per_line][0] if i + per_line < len(words) else group[-1][1] + 0.3

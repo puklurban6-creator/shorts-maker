@@ -23,6 +23,25 @@ Naredi izvirne angleške zgodbe za YouTube Shorts. Iz YouTuba prebere samo naslo
 
 **Zaseben repozitorij:** na GitHubu ustvari žeton (Settings → Developer settings → Personal access tokens → Fine-grained, samo branje za `shorts-maker`) in ga v Colab Secrets shrani kot `GITHUB_TOKEN`. Lahko pa repozitorij nastaviš kot javen, saj v njem ni ključev.
 
+## ✂️ Klipar – najboljši momenti iz tvojih dolgih videov
+
+Iz **tvojega** YouTube videa, Twitch/Kick VOD-a ali datoteke samodejno izreže momente z najmočnejšim hookom in naredi navpične klipe 1080x1920 s podnapisi.
+
+1. V Colabu odpri `klipar.ipynb` (enako kot zgoraj, samo izberi drugo datoteko).
+2. Preveri **Runtime → Change runtime type → T4 GPU** (brezplačno, veliko hitreje).
+3. V `SOURCE` prilepi povezavo ali ime datoteke iz Drive mape `ShortsMaker/input`, obkljukaj `I_OWN_THIS_VIDEO`.
+4. **Runtime → Run all**. Klipi so v **Google Drive → ShortsMaker/output/clips**, poleg je `upload_info.txt` z naslovi in hashtagi.
+
+Kako deluje: Whisper (brezplačno, v Colabu) prepiše govor → Gemini izbere momente, ki se začnejo z najmočnejšim hookom in imajo zaključek (glasni deli so dodaten namig) → FFmpeg izreže klipe. Način `auto` obreže na obraz, če je v kadru velik obraz, sicer pokaže cel kader na zamegljenem ozadju (dobro za igrice). Brez AI ključa izbira po glasnosti.
+
+Nasveti:
+- **Dolg stream (več ur):** v `FROM`/`TO` vpiši samo del (npr. `1:00:00` do `2:30:00`) – hitreje.
+- **YouTube pogosto blokira Colab.** Če prenos ne uspe: v YouTube Studiu prenesi svoj video, ga daj na Drive v `ShortsMaker/input` in v `SOURCE` vpiši ime datoteke.
+- `WISH` = posebne želje za AI, npr. `samo smešni deli`.
+- Uporabljaj **samo svoje videe** ali videe z dovoljenjem lastnika.
+
+Ukaz: `python main.py clip VIDEO_ALI_POVEZAVA --own --count 5 --min 20 --max 60 --mode auto [--from 1:00:00 --to 2:00:00] [--wish "..."] [--no-subs]`
+
 ## Ključi
 
 | Ključ | Potreben? | Cena |
