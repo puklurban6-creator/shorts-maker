@@ -126,8 +126,8 @@ def fetch(source, start=None, end=None):
     except Exception as e:
         raise SystemExit(
             f"Could not download the video: {e}\n"
-            "Tip: YouTube often blocks Colab. Download the video from YouTube Studio "
-            "(your own video -> Download), put it on Google Drive and use the file path instead.")
+            "Tip: YouTube blocks cloud servers (Colab too). Download your video in YouTube Studio, "
+            "put it on Google Drive and use the Drive file (or its 'anyone with the link' share link).")
     if not path.exists():  # merged into another extension
         found = sorted(dl_dir.glob(path.stem + ".*"))
         if not found:
@@ -174,7 +174,11 @@ def transcribe(wav, cache_file):
             device, compute = "cuda", "float16"
     except Exception:
         pass
-    name = config.get("WHISPER_MODEL") or ("large-v3-turbo" if device == "cuda" else "small")
+    with wave.open(str(wav), "rb") as w:
+        minutes = w.getnframes() / SR / 60
+    # GPU: best model. CPU: smaller model for long videos so it does not take hours.
+    name = config.get("WHISPER_MODEL") or (
+        "large-v3-turbo" if device == "cuda" else "small" if minutes < 40 else "base")
     print(f"    Whisper '{name}' on {device.upper()}"
           + ("" if device == "cuda" else " (slow - in Colab use Runtime -> Change runtime type -> T4 GPU)"))
     try:
@@ -185,7 +189,10 @@ def transcribe(wav, cache_file):
         print(f"    GPU failed ({e}), using CPU...")
         model = WhisperModel("small", device="cpu", compute_type="int8")
     lang = config.get("WHISPER_LANGUAGE") or None
-    segs, info = model.transcribe(str(wav), language=lang, word_timestamps=True,
+    import numpy as np  # comes with faster-whisper
+    with wave.open(str(wav), "rb") as w:  # decode ourselves: avoids PyAV version problems
+        audio = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+    segs, info = model.transcribe(audio, language=lang, word_timestamps=True,
                                   vad_filter=True, beam_size=1)
     print(f"    language: {info.language}")
     out = {"language": info.language, "segments": []}

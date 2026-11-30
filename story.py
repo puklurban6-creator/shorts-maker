@@ -43,7 +43,7 @@ def _gemini(prompt, system=SYSTEM):
     model = config.get("GEMINI_MODEL")
     r = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        params={"key": config.get("GEMINI_API_KEY")},
+        headers={"x-goog-api-key": config.get("GEMINI_API_KEY")},
         json={
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
