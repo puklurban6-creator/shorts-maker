@@ -1,6 +1,7 @@
 """Writes an ORIGINAL story inspired by what is trending (never copies it)."""
 import difflib
 import json
+import time
 
 import requests
 
@@ -39,28 +40,35 @@ Return ONLY valid JSON:
   "scenes": [{{"text": "narration part", "image_prompt": "..."}}]}}"""
 
 
-def _gemini(prompt):
-    model = config.get("GEMINI_MODEL")
-    r = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        params={"key": config.get("GEMINI_API_KEY")},
-        json={
-            "systemInstruction": {"parts": [{"text": SYSTEM}]},
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0},
-        }, timeout=180)
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+def _gemini(prompt, system=SYSTEM):
+    # Gemini's OpenAI-compatible endpoint (key sent as "Authorization: Bearer").
+    url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    models = [config.get("GEMINI_MODEL"), "gemini-flash-lite-latest"]
+    for attempt in range(6):  # free tier is often busy (503/429): wait and retry
+        model = models[min(attempt // 3, 1)]
+        try:
+            return _openai_compatible(url, config.get("GEMINI_API_KEY"), model, prompt, system)
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code not in (429, 500, 503) or attempt == 5:
+                raise
+            wait = 10 * (attempt % 3 + 1)
+            print(f"    Gemini busy ({e.response.status_code}), retrying in {wait}s...")
+            time.sleep(wait)
 
 
-def _openai_compatible(url, key, model, prompt):
+def _openai_compatible(url, key, model, prompt, system=SYSTEM):
     r = requests.post(url, headers={"Authorization": f"Bearer {key}"}, json={
         "model": model, "response_format": {"type": "json_object"},
-        "messages": [{"role": "system", "content": SYSTEM},
+        "messages": [{"role": "system", "content": system},
                      {"role": "user", "content": prompt}],
     }, timeout=180)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
+
+
+def has_key():
+    return bool(config.get("LLM_PROVIDER")) or any(config.get(k) for k in (
+        "GEMINI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"))
 
 
 def _provider():
@@ -74,19 +82,19 @@ def _provider():
     raise SystemExit("No story API key. Get a free one at aistudio.google.com")
 
 
-def _ask(prompt):
+def _ask(prompt, system=SYSTEM):
     p = _provider()
     if p == "gemini":
-        return _gemini(prompt)
+        return _gemini(prompt, system)
     if p == "groq":
         return _openai_compatible("https://api.groq.com/openai/v1/chat/completions",
-                                  config.get("GROQ_API_KEY"), config.get("GROQ_MODEL"), prompt)
+                                  config.get("GROQ_API_KEY"), config.get("GROQ_MODEL"), prompt, system)
     if p == "anthropic":
         r = requests.post("https://api.anthropic.com/v1/messages", headers={
             "x-api-key": config.get("ANTHROPIC_API_KEY"),
             "anthropic-version": "2023-06-01", "content-type": "application/json",
         }, json={
-            "model": config.get("ANTHROPIC_MODEL"), "max_tokens": 2000, "system": SYSTEM,
+            "model": config.get("ANTHROPIC_MODEL"), "max_tokens": 4000, "system": system,
             "messages": [{"role": "user", "content": prompt}],
         }, timeout=180)
         r.raise_for_status()
@@ -94,7 +102,7 @@ def _ask(prompt):
     if p == "openai":
         return _openai_compatible("https://api.openai.com/v1/chat/completions",
                                   config.get("OPENAI_API_KEY"),
-                                  config.get("OPENAI_TEXT_MODEL"), prompt)
+                                  config.get("OPENAI_TEXT_MODEL"), prompt, system)
     raise SystemExit(f"Unknown LLM_PROVIDER: {p}")
 
 

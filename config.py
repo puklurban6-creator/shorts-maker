@@ -9,6 +9,8 @@ ENV_FILE = BASE / ".env"
 OUTPUT_DIR = Path(os.environ.get("SHORTS_OUTPUT_DIR", BASE / "output"))
 MUSIC_DIR = Path(os.environ.get("SHORTS_MUSIC_DIR", BASE / "music"))
 HISTORY_FILE = Path(os.environ.get("SHORTS_HISTORY_FILE", BASE / "history.json"))
+# Klipar: downloaded videos, audio and transcripts (big files - keep them off Drive)
+CACHE_DIR = Path(os.environ.get("SHORTS_CACHE_DIR", BASE / "cache"))
 
 # Story writers, tried in this order (first key found wins, free ones first).
 # Force one with LLM_PROVIDER=gemini|groq|anthropic|openai

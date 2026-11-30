@@ -3,6 +3,7 @@
   python main.py setup                              # save API keys
   python main.py trends --genre horror              # see what is popular
   python main.py make --genre horror --count 3      # make 3 videos
+  python main.py clip VIDEO_OR_LINK --count 5 --own # Klipar: best moments of YOUR video
 """
 import argparse
 import json
@@ -82,7 +83,29 @@ def main():
     m.add_argument("--genre", default="horror", help=f"e.g. {', '.join(STYLES)}")
     m.add_argument("--count", type=int, default=1)
     m.add_argument("--style", help="custom art style for images")
+    c = sub.add_parser("clip", help="Klipar: cut the best moments of your own long video")
+    c.add_argument("source", help="video file, or link to YOUR YouTube / Twitch / Kick video")
+    c.add_argument("--count", type=int, default=5, help="how many clips")
+    c.add_argument("--min", type=float, default=20, help="shortest clip in seconds")
+    c.add_argument("--max", type=float, default=60, help="longest clip in seconds")
+    c.add_argument("--mode", default="auto", choices=["auto", "blur", "crop"],
+                   help="auto: crop on a face if there is one, else blurred background")
+    c.add_argument("--from", dest="start", help="only use the video from this time, e.g. 1:20:00")
+    c.add_argument("--to", dest="end", help="only use the video up to this time")
+    c.add_argument("--no-subs", action="store_true", help="no subtitles")
+    c.add_argument("--wish", default="", help="extra wishes for the AI, e.g. 'only funny parts'")
+    c.add_argument("--own", action="store_true",
+                   help="confirm the video is yours or you have permission to clip it")
     a = p.parse_args()
+
+    if a.cmd == "clip":
+        if not a.own:
+            raise SystemExit("Klipar only works on videos you own or have permission to clip. "
+                             "Add --own to confirm.")
+        import clipper
+        clipper.run(a.source, a.count, a.min, a.max, a.mode, clipper.parse_time(a.start),
+                    clipper.parse_time(a.end), not a.no_subs, a.wish)
+        return
 
     if a.cmd == "setup":
         config.setup()
